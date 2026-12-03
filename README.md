@@ -22,27 +22,45 @@ Levels follow Thailand's PCD PM2.5 bands (µg/m³): ≤15 very good · ≤25 goo
 
 ## Quick start
 
+Install into its own virtual environment (the MCP SDK pulls in a newer `starlette`,
+which can break FastAPI/Gradio in a shared environment):
+
 ```bash
 git clone https://github.com/northps/pm25-mcp
 cd pm25-mcp
-pip install -e .
+python -m venv .venv
+# macOS/Linux
+.venv/bin/pip install -e .
+# Windows
+.venv\Scripts\pip install -e .
 ```
 
-Add it to **Claude Desktop** (`claude_desktop_config.json`):
+Check it against the live API:
+
+```bash
+.venv/bin/python -c "import asyncio; from pm25_mcp.server import current_pm25; print(asyncio.run(current_pm25(place='Chiang Mai')))"
+```
+
+### Claude Desktop
+Settings → Developer → Edit Config, then add the **full path** to the venv's executable:
 
 ```json
 {
   "mcpServers": {
-    "pm25": { "command": "pm25-mcp" }
+    "pm25": { "command": "/path/to/pm25-mcp/.venv/bin/pm25-mcp" }
   }
 }
 ```
 
-Or to **Claude Code**:
+On Windows: `"C:\\path\\to\\pm25-mcp\\.venv\\Scripts\\pm25-mcp.exe"`. Quit Claude Desktop fully and reopen.
+
+### Claude Code
 
 ```bash
-claude mcp add pm25 -- pm25-mcp
+claude mcp add pm25 -- /path/to/pm25-mcp/.venv/bin/pm25-mcp
 ```
+
+> `us_aqi` covers several pollutants (incl. ozone), so it can be "moderate" while PM2.5 alone is "very good".
 
 ## Development
 
@@ -60,6 +78,7 @@ Built with Claude as a pair programmer, following my [ai-dev-playbook](https://g
 - **I decided:** the tool set (three small tools instead of one do-everything tool), Thai PCD bands instead of US AQI only, and no API keys so anyone can run it.
 - **AI wrote:** the first draft of the server and tests.
 - **Caught in review:** the first draft targeted the MCP SDK v1 API (`FastMCP`); the installed SDK was v2 (`MCPServer`). The tests failed on import, which is exactly what they're for.
+- **Caught on first real install:** the AI's install steps used `pip install` into whatever environment was active. On a real machine that upgraded shared packages and broke other projects. Fixed: README now uses a dedicated venv.
 - **Brief for AI contributors:** [`CLAUDE.md`](CLAUDE.md)
 
 ## Roadmap
